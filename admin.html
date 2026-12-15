@@ -209,6 +209,7 @@
             <button class="secondary" onclick="copiarLink('${g.slug}')">Copiar link</button>
             <button class="secondary" onclick="toggleActiva('${g.id}', ${!g.activa})">${g.activa ? 'Ocultar' : 'Activar'}</button>
             <button class="amber" onclick="exportarExcel('${g.id}', '${g.slug}')">Excel</button>
+            <button style="background:var(--err);" onclick="eliminarGuia('${g.id}', '${g.storage_path}', '${g.titulo.replace(/'/g, "\\'")}')">Eliminar</button>
           </td>
         </tr>
       `).join("");
@@ -243,6 +244,22 @@
     async function toggleActiva(id, nuevoEstado) {
       await sb.from("guias").update({ activa: nuevoEstado }).eq("id", id);
       cargarGuias();
+    }
+
+    async function eliminarGuia(id, storagePath, titulo) {
+      const ok = confirm(
+        `¿Eliminar "${titulo}"?\n\nEsto borrará el archivo HTML y TODOS los intentos y comentarios de esta guía. Si solo quieres esconderla sin perder datos, usa "Ocultar".`
+      );
+      if (!ok) return;
+
+      const { error: stErr } = await sb.storage.from("guias-html").remove([storagePath]);
+      if (stErr) { alert("Error al borrar archivo del Storage: " + stErr.message); return; }
+
+      const { error: dbErr } = await sb.from("guias").delete().eq("id", id);
+      if (dbErr) { alert("Error al borrar registro de la guía: " + dbErr.message); return; }
+
+      alert("Guía eliminada correctamente.");
+      cargarTodo();
     }
 
     function copiarLink(slug) {
