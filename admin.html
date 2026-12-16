@@ -1,320 +1,1109 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Panel Docente · Finanzas</title>
+  <title>Panel Docente · Diagnóstico de Finanzas</title>
+  <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="./config.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
-    :root {
-      --bg: #0F172A; --surface: #1E293B; --border: #334155;
-      --text: #F8FAFC; --muted: #94A3B8; --primary: #2563EB; --accent: #D97706; --ok: #16A34A; --err: #DC2626;
+    /* ==========================================================================
+       PALETA "EDITORIAL ACADÉMICO" (CLARO Y OSCURO)
+       ========================================================================== */
+    :root,
+    [data-theme="light"] {
+      --bg: #FAF7F2;
+      --surface: #FFFFFF;
+      --surface-alt: #F2ECE4;
+      --surface-hover: #EBE3D8;
+      --border: #E2D9CE;
+      --text: #1F1A1B;
+      --muted: #5E5456;
+      --primary: #7C2D3E;
+      --primary-hover: #642230;
+      --primary-btn-text: #FFFFFF;
+      --accent: #B45309;
+      --accent-hover: #92400E;
+      --accent-btn-text: #FFFFFF;
+      --shadow: 0 6px 20px rgba(31, 26, 27, 0.06);
     }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); }
-    header {
-      background: var(--surface); border-bottom: 1px solid var(--border);
-      padding: 14px 24px; display: flex; justify-content: space-between; align-items: center;
+
+    [data-theme="dark"] {
+      --bg: #181414;
+      --surface: #241E1F;
+      --surface-alt: #1E191A;
+      --surface-hover: #2E2628;
+      --border: #3A3032;
+      --text: #FAF7F2;
+      --muted: #B3A7A9;
+      --primary: #D46A7E;
+      --primary-hover: #E08294;
+      --primary-btn-text: #181414;
+      --accent: #E09F3E;
+      --accent-hover: #E8B15C;
+      --accent-btn-text: #181414;
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
     }
-    main { max-width: 1180px; margin: 24px auto; padding: 0 20px; }
-    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-bottom: 20px; }
-    input, select, button {
-      padding: 9px 12px; border-radius: 6px; font-size: 0.9rem;
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
     }
-    input, select { background: var(--bg); border: 1px solid var(--border); color: var(--text); }
-    button { background: var(--primary); color: #fff; border: none; cursor: pointer; font-weight: 600; }
-    button.secondary { background: transparent; border: 1px solid var(--border); color: var(--text); }
-    button.amber { background: var(--accent); color: #0F172A; }
-    .tabs { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
-    .tab-btn.active { background: var(--accent); color: #0F172A; }
-    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; }
-    th { color: var(--muted); font-weight: 600; }
-    .pill { padding: 3px 8px; border-radius: 99px; font-size: 0.78rem; font-weight: 600; }
-    .pill.low { background: rgba(220,38,38,0.2); color: #FCA5A5; }
-    .pill.mid { background: rgba(217,119,6,0.2); color: #FCD34D; }
-    .pill.high { background: rgba(22,163,74,0.2); color: #86EFAC; }
-    .hidden { display: none; }
+
+    body {
+      margin: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .ed-surface {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .ed-surface-alt {
+      background-color: var(--surface-alt);
+      border: 1px solid var(--border);
+    }
+
+    .ed-border {
+      border-color: var(--border);
+    }
+
+    .ed-muted {
+      color: var(--muted);
+    }
+
+    .ed-btn-primary {
+      background-color: var(--primary);
+      color: var(--primary-btn-text);
+      border: 1px solid transparent;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .ed-btn-primary:hover {
+      background-color: var(--primary-hover);
+    }
+
+    .ed-btn-accent {
+      background-color: var(--accent);
+      color: var(--accent-btn-text);
+      border: 1px solid transparent;
+      transition: background-color 0.15s ease;
+    }
+
+    .ed-btn-accent:hover {
+      background-color: var(--accent-hover);
+    }
+
+    .ed-btn-secondary {
+      background-color: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      transition: background-color 0.15s ease;
+    }
+
+    .ed-btn-secondary:hover {
+      background-color: var(--surface-hover);
+    }
+
+    .ed-btn-danger {
+      background-color: #DC2626;
+      color: #FFFFFF;
+      border: 1px solid transparent;
+      transition: opacity 0.15s ease;
+    }
+
+    .ed-btn-danger:hover {
+      opacity: 0.9;
+    }
+
+    .ed-input {
+      background-color: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .ed-input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .pill-low {
+      background-color: rgba(220, 38, 38, 0.16);
+      color: #DC2626;
+    }
+
+    .pill-mid {
+      background-color: rgba(217, 119, 6, 0.16);
+      color: #D97706;
+    }
+
+    .pill-high {
+      background-color: rgba(22, 163, 74, 0.16);
+      color: #16A34A;
+    }
   </style>
 </head>
-<body>
-  <header>
-    <strong>Panel Docente · Diagnóstico de Finanzas</strong>
-    <div id="user-controls" class="hidden" style="display:flex;gap:10px;align-items:center;">
-      <button class="amber" onclick="exportarExcel()">Descargar Excel (.xlsx)</button>
-      <button class="secondary" onclick="exportarCSV()">Descargar CSV</button>
-      <button class="secondary" onclick="cerrarSesion()">Salir</button>
+<body class="antialiased">
+
+  <!-- ENCABEZADO DOCENTE -->
+  <header class="ed-surface sticky top-0 z-40 border-x-0 border-t-0 rounded-none">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <span class="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider" style="background-color: var(--accent); color: var(--accent-btn-text);">
+          Docente
+        </span>
+        <div>
+          <div class="font-extrabold text-base leading-tight">Panel de Diagnóstico · Finanzas</div>
+          <div class="text-xs ed-muted hidden sm:block">Análisis por tema, por alumno y gestión por unidades</div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          id="theme-toggle-btn"
+          onclick="toggleTheme()"
+          class="ed-btn-secondary px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer"
+        >
+          🌙 Modo oscuro
+        </button>
+
+        <div id="user-controls" class="hidden flex-wrap items-center gap-2">
+          <button type="button" onclick="exportarExcel()" class="ed-btn-accent px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer">
+            📥 Excel (.xlsx)
+          </button>
+          <button type="button" onclick="exportarCSV()" class="ed-btn-secondary px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer">
+            📄 CSV
+          </button>
+          <button type="button" onclick="cerrarSesion()" class="ed-btn-secondary px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer">
+            Salir
+          </button>
+        </div>
+      </div>
     </div>
   </header>
 
-  <main>
-    <!-- LOGIN -->
-    <section id="login-view" class="card" style="max-width:420px;margin:60px auto;">
-      <h2 style="margin-top:0;">Acceso Docente</h2>
-      <form onsubmit="iniciarSesion(event)" style="display:flex;flex-direction:column;gap:12px;">
-        <input id="email" type="email" placeholder="Correo docente" required />
-        <input id="password" type="password" placeholder="Contraseña" required />
-        <button type="submit">Entrar</button>
-        <p id="login-error" style="color:#FCA5A5;margin:0;font-size:0.85rem;"></p>
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-7">
+
+    <!-- VISTA DE LOGIN -->
+    <section id="login-view" class="ed-surface rounded-2xl p-7 max-w-md mx-auto mt-10 space-y-4">
+      <div>
+        <h1 class="text-xl font-extrabold">Acceso Docente</h1>
+        <p class="text-xs ed-muted mt-1">Inicia sesión con tu cuenta administradora de Supabase.</p>
+      </div>
+      <form onsubmit="iniciarSesion(event)" class="space-y-3">
+        <div>
+          <label for="email" class="block text-xs font-bold uppercase tracking-wider ed-muted mb-1">Correo</label>
+          <input id="email" type="email" required placeholder="tu-correo@universidad.cl" class="ed-input w-full px-3.5 py-2.5 rounded-xl text-sm" />
+        </div>
+        <div>
+          <label for="password" class="block text-xs font-bold uppercase tracking-wider ed-muted mb-1">Contraseña</label>
+          <input id="password" type="password" required placeholder="••••••••" class="ed-input w-full px-3.5 py-2.5 rounded-xl text-sm" />
+        </div>
+        <button type="submit" class="ed-btn-primary w-full py-2.5 rounded-xl text-sm font-bold cursor-pointer">
+          Entrar al panel
+        </button>
+        <p id="login-error" class="text-xs text-red-600 font-semibold"></p>
       </form>
     </section>
 
     <!-- PANEL PRIVADO -->
-    <section id="admin-view" class="hidden">
-      <div class="tabs">
-        <button class="tab-btn active" onclick="mostrarTab('diagnostico', this)">Diagnóstico por Tema</button>
-        <button class="tab-btn secondary" onclick="mostrarTab('guias', this)">Subir y Gestionar Guías</button>
-        <button class="tab-btn secondary" onclick="mostrarTab('feedback', this)">Buzón de Feedback</button>
+    <section id="admin-view" class="hidden space-y-6">
+
+      <!-- TARJETAS KPI -->
+      <div class="grid grid-cols-2 md:grid-cols-5 gap-3.5">
+        <div class="ed-surface rounded-2xl p-4">
+          <div class="text-[11px] font-bold uppercase tracking-wider ed-muted">Guías activas</div>
+          <div id="kpi-guias" class="text-2xl font-extrabold mt-1">0</div>
+        </div>
+        <div class="ed-surface rounded-2xl p-4">
+          <div class="text-[11px] font-bold uppercase tracking-wider ed-muted">Alumnos únicos</div>
+          <div id="kpi-alumnos" class="text-2xl font-extrabold mt-1">0</div>
+        </div>
+        <div class="ed-surface rounded-2xl p-4">
+          <div class="text-[11px] font-bold uppercase tracking-wider ed-muted">Intentos totales</div>
+          <div id="kpi-intentos" class="text-2xl font-extrabold mt-1">0</div>
+        </div>
+        <div class="ed-surface rounded-2xl p-4">
+          <div class="text-[11px] font-bold uppercase tracking-wider ed-muted">Acierto 1er intento</div>
+          <div id="kpi-acierto" class="text-2xl font-extrabold mt-1" style="color: var(--accent);">0%</div>
+        </div>
+        <div class="ed-surface rounded-2xl p-4 col-span-2 md:col-span-1">
+          <div class="text-[11px] font-bold uppercase tracking-wider ed-muted">Comentarios</div>
+          <div id="kpi-feedback" class="text-2xl font-extrabold mt-1">0</div>
+        </div>
       </div>
 
-      <!-- TAB 1: DIAGNÓSTICO -->
-      <div id="tab-diagnostico" class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
-          <h3 style="margin:0;">Rendimiento por tema (ordenado por menor acierto inicial)</h3>
-          <select id="filtro-guia" onchange="cargarDiagnostico()">
-            <option value="">Todas las guías</option>
-          </select>
+      <!-- PESTAÑAS DE NAVEGACIÓN -->
+      <div class="flex flex-wrap gap-2">
+        <button type="button" id="tab-btn-diagnostico" onclick="mostrarTab('diagnostico')" class="ed-btn-primary px-4 py-2 rounded-xl text-xs font-bold cursor-pointer">
+          📊 Por Tema
+        </button>
+        <button type="button" id="tab-btn-alumnos" onclick="mostrarTab('alumnos')" class="ed-btn-secondary px-4 py-2 rounded-xl text-xs font-bold cursor-pointer">
+          👤 Por Alumno
+        </button>
+        <button type="button" id="tab-btn-guias" onclick="mostrarTab('guias')" class="ed-btn-secondary px-4 py-2 rounded-xl text-xs font-bold cursor-pointer">
+          📚 Guías por Unidad
+        </button>
+        <button type="button" id="tab-btn-feedback" onclick="mostrarTab('feedback')" class="ed-btn-secondary px-4 py-2 rounded-xl text-xs font-bold cursor-pointer">
+          💬 Feedback
+        </button>
+      </div>
+
+      <!-- TAB 1: DIAGNÓSTICO POR TEMA -->
+      <div id="tab-diagnostico" class="ed-surface rounded-2xl overflow-hidden">
+        <div class="p-5 border-b ed-border flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-extrabold">Rendimiento por Tema</h2>
+            <p class="text-xs ed-muted">Ordenado por menor acierto en el primer intento para priorizar tus clases.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <select id="filtro-unidad" onchange="cargarDiagnostico()" class="ed-input px-3 py-2 rounded-xl text-xs font-semibold">
+              <option value="">Todas las unidades</option>
+            </select>
+            <select id="filtro-guia" onchange="cargarDiagnostico()" class="ed-input px-3 py-2 rounded-xl text-xs font-semibold">
+              <option value="">Todas las guías</option>
+            </select>
+          </div>
         </div>
-        <div style="overflow-x:auto;">
-          <table>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm border-collapse">
             <thead>
-              <tr>
-                <th>Unidad / Guía</th>
-                <th>Tema</th>
-                <th>Alumnos</th>
-                <th>Intentos</th>
-                <th>Acierto 1er intento</th>
-                <th>Acierto global</th>
-                <th>Uso fórmulas</th>
+              <tr class="border-b ed-border ed-muted text-xs uppercase">
+                <th class="py-3 px-4">Unidad / Guía</th>
+                <th class="py-3 px-4">Tema</th>
+                <th class="py-3 px-4">Alumnos</th>
+                <th class="py-3 px-4">Intentos</th>
+                <th class="py-3 px-4">Acierto 1er intento</th>
+                <th class="py-3 px-4">Acierto global</th>
+                <th class="py-3 px-4">Uso fórmulas</th>
               </tr>
             </thead>
-            <tbody id="tbody-diagnostico"></tbody>
+            <tbody id="tbody-diagnostico" class="divide-y ed-border"></tbody>
           </table>
         </div>
       </div>
 
-      <!-- TAB 2: GUÍAS -->
-      <div id="tab-guias" class="card hidden">
-        <h3 style="margin-top:0;">Subir nueva guía interactiva (.html)</h3>
-        <form onsubmit="subirGuia(event)" class="form-grid" style="margin-bottom:24px;">
-          <input id="g-titulo" type="text" placeholder="Título (ej. Guía 1: Valoración de Bonos)" required />
-          <input id="g-unidad" type="text" placeholder="Unidad (ej. Unidad 1: Renta Fija)" required />
-          <input id="g-tags" type="text" placeholder="Temas separados por coma (ej. Bonos, TIR)" />
-          <input id="g-archivo" type="file" accept=".html,text/html" required />
-          <button type="submit">Subir y publicar guía</button>
-        </form>
-
-        <h3>Guías registradas</h3>
-        <div style="overflow-x:auto;">
-          <table>
+      <!-- TAB 2: ESTADÍSTICAS POR ALUMNO (ANÓNIMO) -->
+      <div id="tab-alumnos" class="hidden ed-surface rounded-2xl overflow-hidden">
+        <div class="p-5 border-b ed-border flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-extrabold">Estadísticas por Alumno (Anónimo)</h2>
+            <p class="text-xs ed-muted">Despliega cualquier código para revisar cada intento y el valor exacto ingresado.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <select id="filtro-alumno-guia" onchange="renderTablaAlumnos()" class="ed-input px-3 py-2 rounded-xl text-xs font-semibold">
+              <option value="">Todas las guías</option>
+            </select>
+            <input
+              id="buscar-alumno"
+              type="text"
+              oninput="renderTablaAlumnos()"
+              placeholder="Buscar código (ej. EST-...)"
+              class="ed-input px-3 py-2 rounded-xl text-xs w-44"
+            />
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm border-collapse">
             <thead>
-              <tr>
-                <th>Unidad</th>
-                <th>Título</th>
-                <th>Estado</th>
-                <th>Acciones</th>
+              <tr class="border-b ed-border ed-muted text-xs uppercase">
+                <th class="py-3 px-4">Código Anónimo</th>
+                <th class="py-3 px-4">Guías</th>
+                <th class="py-3 px-4">Ejercicios</th>
+                <th class="py-3 px-4">Intentos totales</th>
+                <th class="py-3 px-4">Acierto 1er intento</th>
+                <th class="py-3 px-4">Uso fórmulas</th>
+                <th class="py-3 px-4">Detalle</th>
               </tr>
             </thead>
-            <tbody id="tbody-guias"></tbody>
+            <tbody id="tbody-alumnos" class="divide-y ed-border"></tbody>
           </table>
         </div>
       </div>
 
-      <!-- TAB 3: FEEDBACK -->
-      <div id="tab-feedback" class="card hidden">
-        <h3 style="margin-top:0;">Comentarios y dificultad reportada</h3>
-        <div style="overflow-x:auto;">
-          <table>
+      <!-- TAB 3: SUBIR Y GESTIONAR GUÍAS POR UNIDAD -->
+      <div id="tab-guias" class="hidden space-y-5">
+        <div class="ed-surface rounded-2xl p-5 space-y-4">
+          <div>
+            <h2 class="text-base font-extrabold">Subir nueva guía interactiva (.html)</h2>
+            <p class="text-xs ed-muted">Asigna una unidad existente o crea una nueva y define el orden en que aparecerá.</p>
+          </div>
+          <form onsubmit="subirGuia(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 items-end">
+            <div>
+              <label for="g-unidad-select" class="block text-[11px] font-bold uppercase tracking-wider ed-muted mb-1">Unidad</label>
+              <select id="g-unidad-select" onchange="toggleNuevaUnidad()" required class="ed-input w-full px-3 py-2.5 rounded-xl text-sm">
+                <option value="__NUEVA__">+ Crear nueva unidad...</option>
+              </select>
+            </div>
+
+            <div id="wrap-nueva-unidad">
+              <label for="g-unidad-nueva" class="block text-[11px] font-bold uppercase tracking-wider ed-muted mb-1">Nombre nueva unidad</label>
+              <input id="g-unidad-nueva" type="text" placeholder="Ej. Unidad 1: Valor del Dinero" class="ed-input w-full px-3 py-2.5 rounded-xl text-sm" />
+            </div>
+
+            <div>
+              <label for="g-orden" class="block text-[11px] font-bold uppercase tracking-wider ed-muted mb-1">Orden en la unidad</label>
+              <input id="g-orden" type="number" min="1" value="1" required class="ed-input w-full px-3 py-2.5 rounded-xl text-sm" />
+            </div>
+
+            <div>
+              <label for="g-titulo" class="block text-[11px] font-bold uppercase tracking-wider ed-muted mb-1">Título de la guía</label>
+              <input id="g-titulo" type="text" required placeholder="Ej. Guía 1: Valoración de Bonos" class="ed-input w-full px-3 py-2.5 rounded-xl text-sm" />
+            </div>
+
+            <div>
+              <label for="g-tags" class="block text-[11px] font-bold uppercase tracking-wider ed-muted mb-1">Etiquetas / temas (coma)</label>
+              <input id="g-tags" type="text" placeholder="Ej. Bonos, TIR, Duración" class="ed-input w-full px-3 py-2.5 rounded-xl text-sm" />
+            </div>
+
+            <div>
+              <label for="g-archivo" class="block text-[11px] font-bold uppercase tracking-wider ed-muted mb-1">Archivo HTML</label>
+              <input id="g-archivo" type="file" accept=".html,text/html" required class="ed-input w-full px-3 py-2 rounded-xl text-xs" />
+            </div>
+
+            <div class="sm:col-span-2 lg:col-span-3">
+              <button type="submit" class="ed-btn-primary px-5 py-2.5 rounded-xl text-sm font-bold cursor-pointer">
+                ⬆️ Subir y publicar guía
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div id="contenedor-guias-unidades" class="space-y-4"></div>
+      </div>
+
+      <!-- TAB 4: BUZÓN DE FEEDBACK -->
+      <div id="tab-feedback" class="hidden ed-surface rounded-2xl overflow-hidden">
+        <div class="p-5 border-b ed-border">
+          <h2 class="text-base font-extrabold">Comentarios y Dificultad Reportada</h2>
+          <p class="text-xs ed-muted">Últimos 100 comentarios enviados por tus alumnos desde el portal.</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm border-collapse">
             <thead>
-              <tr>
-                <th>Fecha</th>
-                <th>Guía</th>
-                <th>Dificultad</th>
-                <th>Comentario</th>
+              <tr class="border-b ed-border ed-muted text-xs uppercase">
+                <th class="py-3 px-4">Fecha</th>
+                <th class="py-3 px-4">Alumno</th>
+                <th class="py-3 px-4">Guía</th>
+                <th class="py-3 px-4">Dificultad</th>
+                <th class="py-3 px-4">Comentario</th>
               </tr>
             </thead>
-            <tbody id="tbody-feedback"></tbody>
+            <tbody id="tbody-feedback" class="divide-y ed-border"></tbody>
           </table>
         </div>
       </div>
+
     </section>
   </main>
 
-  <script>
-    const sb = window.supabase.createClient(window.APP_CONFIG.SUPABASE_URL, window.APP_CONFIG.SUPABASE_KEY);
-    let guiasMap = {};
+  <!-- MODAL DE CONFIRMACIÓN PARA ELIMINAR GUÍA -->
+  <div id="modal-eliminar" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <div class="ed-surface rounded-2xl p-6 w-full max-w-md space-y-4">
+      <h3 class="text-base font-extrabold text-red-600">¿Eliminar esta guía definitivamente?</h3>
+      <p id="texto-modal-eliminar" class="text-sm ed-muted leading-relaxed"></p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="cerrarModalEliminar()" class="ed-btn-secondary px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">
+          Cancelar
+        </button>
+        <button type="button" onclick="confirmarEliminarGuia()" class="ed-btn-danger px-4 py-2 rounded-xl text-xs font-bold cursor-pointer">
+          Sí, eliminar
+        </button>
+      </div>
+    </div>
+  </div>
 
+  <!-- TOAST DE NOTIFICACIÓN -->
+  <div id="toast" class="fixed bottom-5 right-5 z-[10000] hidden px-4 py-2.5 rounded-xl text-sm font-semibold text-white shadow-lg"></div>
+
+  <script>
+    // Inicialización segura de Supabase (tolera ausencia de ./config.js en vista previa)
+    let sb = null;
+    try {
+      if (
+        window.supabase &&
+        window.APP_CONFIG &&
+        window.APP_CONFIG.SUPABASE_URL &&
+        window.APP_CONFIG.SUPABASE_KEY
+      ) {
+        sb = window.supabase.createClient(
+          window.APP_CONFIG.SUPABASE_URL,
+          window.APP_CONFIG.SUPABASE_KEY
+        );
+      }
+    } catch (err) {
+      console.warn("No se pudo inicializar Supabase:", err);
+    }
+
+    let guiasMap = {};
+    let guiasLista = [];
+    let intentosCache = [];
+    let expandedAlumnos = {};
+    let pendienteEliminar = null;
+    let toastTimer = null;
+
+    /* ==========================================================================
+       1. UTILIDADES GENERALES Y TEMA CLARO / OSCURO
+       ========================================================================== */
+    function leerStorage(clave, defecto = null) {
+      try {
+        return localStorage.getItem(clave) ?? defecto;
+      } catch (err) {
+        return defecto;
+      }
+    }
+
+    function guardarStorage(clave, valor) {
+      try {
+        localStorage.setItem(clave, valor);
+      } catch (err) {
+        // Ignorar si el navegador restringe localStorage
+      }
+    }
+
+    function aplicarTema(tema) {
+      document.documentElement.setAttribute("data-theme", tema);
+      guardarStorage("finanzas_theme", tema);
+      const btn = document.getElementById("theme-toggle-btn");
+      if (btn) {
+        btn.textContent = tema === "dark" ? "☀️ Modo claro" : "🌙 Modo oscuro";
+      }
+    }
+
+    function toggleTheme() {
+      const actual = document.documentElement.getAttribute("data-theme") || "light";
+      aplicarTema(actual === "dark" ? "light" : "dark");
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function mostrarToast(msg, esError = false) {
+      const el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.style.backgroundColor = esError ? "#DC2626" : "#15803D";
+      el.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add("hidden");
+      }, 2800);
+    }
+
+    function clasePillPct(pct) {
+      if (pct < 50) return "pill-low";
+      if (pct < 75) return "pill-mid";
+      return "pill-high";
+    }
+
+    /* ==========================================================================
+       2. NAVEGACIÓN DE PESTAÑAS
+       ========================================================================== */
+    function mostrarTab(nombre) {
+      const tabs = ["diagnostico", "alumnos", "guias", "feedback"];
+      tabs.forEach((t) => {
+        const panel = document.getElementById(`tab-${t}`);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (panel) panel.classList.toggle("hidden", t !== nombre);
+        if (btn) {
+          btn.classList.remove("ed-btn-primary", "ed-btn-secondary");
+          btn.classList.add(t === nombre ? "ed-btn-primary" : "ed-btn-secondary");
+        }
+      });
+    }
+
+    /* ==========================================================================
+       3. AUTENTICACIÓN DOCENTE
+       ========================================================================== */
     async function verificarSesion() {
-      const { data: { session } } = await sb.auth.getSession();
-      const logueado = Boolean(session);
-      document.getElementById("login-view").classList.toggle("hidden", logueado);
-      document.getElementById("admin-view").classList.toggle("hidden", !logueado);
-      document.getElementById("user-controls").classList.toggle("hidden", !logueado);
-      if (logueado) await cargarTodo();
+      if (!sb) {
+        const errEl = document.getElementById("login-error");
+        if (errEl) {
+          errEl.textContent =
+            "No se detectó config.js (normal en Vista Previa; funcionará al subirlo junto a config.js en GitHub).";
+        }
+        return;
+      }
+
+      try {
+        const { data: { session } } = await sb.auth.getSession();
+        const logueado = Boolean(session);
+
+        document.getElementById("login-view").classList.toggle("hidden", logueado);
+        document.getElementById("admin-view").classList.toggle("hidden", !logueado);
+
+        const controls = document.getElementById("user-controls");
+        controls.classList.toggle("hidden", !logueado);
+        controls.classList.toggle("flex", logueado);
+
+        if (logueado) await cargarTodo();
+      } catch (err) {
+        mostrarToast("Error al verificar sesión: " + err.message, true);
+      }
     }
 
     async function iniciarSesion(e) {
       e.preventDefault();
+      if (!sb) {
+        document.getElementById("login-error").textContent =
+          "Falta el archivo config.js con tus credenciales de Supabase.";
+        return;
+      }
       document.getElementById("login-error").textContent = "";
       const { error } = await sb.auth.signInWithPassword({
-        email: document.getElementById("email").value,
+        email: document.getElementById("email").value.trim(),
         password: document.getElementById("password").value
       });
-      if (error) { document.getElementById("login-error").textContent = "Credenciales incorrectas."; return; }
+      if (error) {
+        document.getElementById("login-error").textContent = "Correo o contraseña incorrectos.";
+        return;
+      }
       verificarSesion();
     }
 
     async function cerrarSesion() {
+      if (!sb) return;
       await sb.auth.signOut();
       verificarSesion();
     }
 
-    function mostrarTab(nombre, btn) {
-      ["diagnostico", "guias", "feedback"].forEach(t => {
-        document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== nombre);
-      });
-      document.querySelectorAll(".tab-btn").forEach(b => {
-        b.classList.remove("active");
-        b.classList.add("secondary");
-      });
-      btn.classList.add("active");
-      btn.classList.remove("secondary");
-    }
-
     async function cargarTodo() {
       await cargarGuias();
-      await cargarDiagnostico();
-      await cargarFeedback();
+      await Promise.all([
+        cargarDiagnostico(),
+        cargarIntentosYAlumnos(),
+        cargarFeedback()
+      ]);
+    }
+
+    /* ==========================================================================
+       4. GESTIÓN DE GUÍAS POR UNIDAD (SUBIR, ORDENAR, OCULTAR, ELIMINAR)
+       ========================================================================== */
+    function toggleNuevaUnidad() {
+      const sel = document.getElementById("g-unidad-select").value;
+      const esNueva = sel === "__NUEVA__";
+      document.getElementById("wrap-nueva-unidad").classList.toggle("hidden", !esNueva);
+      document.getElementById("g-unidad-nueva").required = esNueva;
+
+      if (!esNueva) {
+        const count = guiasLista.filter((g) => g.unidad === sel).length;
+        document.getElementById("g-orden").value = count + 1;
+      } else {
+        document.getElementById("g-orden").value = 1;
+      }
     }
 
     async function cargarGuias() {
-      const { data } = await sb.from("guias").select("*").order("created_at", { ascending: false });
+      const { data, error } = await sb
+        .from("guias")
+        .select("*")
+        .order("unidad", { ascending: true })
+        .order("orden", { ascending: true })
+        .order("created_at", { ascending: true });
+
+      if (error) {
+        mostrarToast("Error al cargar guías: " + error.message, true);
+        return;
+      }
+
+      guiasLista = data || [];
       guiasMap = {};
-      const filtro = document.getElementById("filtro-guia");
-      filtro.innerHTML = `<option value="">Todas las guías</option>`;
-      (data || []).forEach(g => {
+      const unidadesSet = new Set();
+
+      const filtroGuia = document.getElementById("filtro-guia");
+      const filtroAlumnoGuia = document.getElementById("filtro-alumno-guia");
+      filtroGuia.innerHTML = `<option value="">Todas las guías</option>`;
+      filtroAlumnoGuia.innerHTML = `<option value="">Todas las guías</option>`;
+
+      guiasLista.forEach((g) => {
         guiasMap[g.id] = g;
-        filtro.innerHTML += `<option value="${g.id}">${g.unidad} · ${g.titulo}</option>`;
+        unidadesSet.add(g.unidad);
+        const opt = `<option value="${g.id}">${escapeHtml(g.unidad)} · ${escapeHtml(g.titulo)}</option>`;
+        filtroGuia.innerHTML += opt;
+        filtroAlumnoGuia.innerHTML += `<option value="${escapeHtml(g.titulo)}">${escapeHtml(g.unidad)} · ${escapeHtml(g.titulo)}</option>`;
       });
 
-      document.getElementById("tbody-guias").innerHTML = (data || []).map(g => `
-        <tr>
-          <td>${g.unidad}</td>
-          <td>${g.titulo}</td>
-          <td><span class="pill ${g.activa ? 'high' : 'low'}">${g.activa ? 'Activa' : 'Oculta'}</span></td>
-          <td style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button class="secondary" onclick="copiarLink('${g.slug}')">Copiar link</button>
-            <button class="secondary" onclick="toggleActiva('${g.id}', ${!g.activa})">${g.activa ? 'Ocultar' : 'Activar'}</button>
-            <button class="amber" onclick="exportarExcel('${g.id}', '${g.slug}')">Excel</button>
-            <button style="background:var(--err);" onclick="eliminarGuia('${g.id}', '${g.storage_path}', '${g.titulo.replace(/'/g, "\\'")}')">Eliminar</button>
-          </td>
-        </tr>
+      const unidades = Array.from(unidadesSet);
+      document.getElementById("kpi-guias").textContent = guiasLista.filter((g) => g.activa).length;
+
+      const filtroUnidad = document.getElementById("filtro-unidad");
+      filtroUnidad.innerHTML =
+        `<option value="">Todas las unidades</option>` +
+        unidades.map((u) => `<option value="${escapeHtml(u)}">${escapeHtml(u)}</option>`).join("");
+
+      const selectUnidad = document.getElementById("g-unidad-select");
+      selectUnidad.innerHTML =
+        unidades.map((u) => `<option value="${escapeHtml(u)}">${escapeHtml(u)}</option>`).join("") +
+        `<option value="__NUEVA__">+ Crear nueva unidad...</option>`;
+      if (!unidades.length) selectUnidad.value = "__NUEVA__";
+      toggleNuevaUnidad();
+
+      const cont = document.getElementById("contenedor-guias-unidades");
+      if (!guiasLista.length) {
+        cont.innerHTML = `<div class="ed-surface rounded-2xl p-6 text-sm ed-muted">Aún no hay guías registradas.</div>`;
+        return;
+      }
+
+      const porUnidad = guiasLista.reduce((acc, g) => {
+        (acc[g.unidad] = acc[g.unidad] || []).push(g);
+        return acc;
+      }, {});
+
+      cont.innerHTML = Object.entries(porUnidad).map(([unidad, items]) => `
+        <div class="ed-surface rounded-2xl overflow-hidden">
+          <div class="px-5 py-3.5 border-b ed-border flex items-center justify-between gap-2" style="background-color: var(--surface-alt);">
+            <div class="flex items-center gap-2.5">
+              <span class="w-1.5 h-5 rounded-full" style="background-color: var(--accent);"></span>
+              <span class="font-extrabold text-sm">${escapeHtml(unidad)}</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold pill-mid">
+                ${items.length} ${items.length === 1 ? "guía" : "guías"}
+              </span>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm border-collapse">
+              <thead>
+                <tr class="border-b ed-border ed-muted text-xs uppercase">
+                  <th class="py-2.5 px-4 w-20">Orden</th>
+                  <th class="py-2.5 px-4">Título</th>
+                  <th class="py-2.5 px-4 w-28">Estado</th>
+                  <th class="py-2.5 px-4">Acciones</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y ed-border">
+                ${items.map((g) => {
+                  const safeTitle = escapeHtml(g.titulo).replace(/'/g, "\\'");
+                  return `
+                    <tr>
+                      <td class="py-2.5 px-4">
+                        <input
+                          type="number"
+                          min="1"
+                          value="${g.orden || 1}"
+                          onchange="cambiarOrden('${g.id}', this.value)"
+                          class="ed-input w-16 px-2 py-1 rounded-lg text-center text-xs font-bold"
+                        />
+                      </td>
+                      <td class="py-2.5 px-4 font-bold">${escapeHtml(g.titulo)}</td>
+                      <td class="py-2.5 px-4">
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${g.activa ? "pill-high" : "pill-low"}">
+                          ${g.activa ? "Activa" : "Oculta"}
+                        </span>
+                      </td>
+                      <td class="py-2.5 px-4">
+                        <div class="flex flex-wrap gap-1.5">
+                          <button type="button" onclick="copiarLink('${escapeHtml(g.slug)}')" class="ed-btn-secondary px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer">
+                            Copiar link
+                          </button>
+                          <button type="button" onclick="toggleActiva('${g.id}', ${!g.activa})" class="ed-btn-secondary px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer">
+                            ${g.activa ? "Ocultar" : "Activar"}
+                          </button>
+                          <button type="button" onclick="exportarExcel('${g.id}', '${escapeHtml(g.slug)}')" class="ed-btn-accent px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer">
+                            Excel
+                          </button>
+                          <button type="button" onclick="abrirModalEliminar('${g.id}', '${escapeHtml(g.storage_path)}', '${safeTitle}')" class="ed-btn-danger px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer">
+                            Eliminar
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
       `).join("");
     }
 
     async function subirGuia(e) {
       e.preventDefault();
+      const selUnidad = document.getElementById("g-unidad-select").value;
+      const unidad = selUnidad === "__NUEVA__"
+        ? document.getElementById("g-unidad-nueva").value.trim()
+        : selUnidad;
+
+      if (!unidad) {
+        mostrarToast("Indica el nombre de la unidad.", true);
+        return;
+      }
+
       const titulo = document.getElementById("g-titulo").value.trim();
-      const unidad = document.getElementById("g-unidad").value.trim();
-      const tags = document.getElementById("g-tags").value.split(",").map(s => s.trim()).filter(Boolean);
+      const orden = Math.max(1, parseInt(document.getElementById("g-orden").value, 10) || 1);
+      const tags = document.getElementById("g-tags").value.split(",").map((s) => s.trim()).filter(Boolean);
       const file = document.getElementById("g-archivo").files[0];
 
-      const slug = titulo.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-        .replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") + "-" + Date.now().toString().slice(-4);
+      const slug = titulo
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/(^-|-$)/g, "") + "-" + Date.now().toString().slice(-4);
       const storage_path = `${slug}.html`;
 
       const { error: upErr } = await sb.storage.from("guias-html").upload(storage_path, file, {
-        contentType: "text/html", upsert: true
+        contentType: "text/html",
+        upsert: true
       });
-      if (upErr) { alert("Error al subir archivo: " + upErr.message); return; }
+      if (upErr) {
+        mostrarToast("Error al subir archivo: " + upErr.message, true);
+        return;
+      }
 
       const { error: dbErr } = await sb.from("guias").insert({
-        slug, titulo, unidad, temas_tags: tags, storage_path, activa: true
+        slug,
+        titulo,
+        unidad,
+        orden,
+        temas_tags: tags,
+        storage_path,
+        activa: true
       });
-      if (dbErr) { alert("Error al guardar registro: " + dbErr.message); return; }
+      if (dbErr) {
+        mostrarToast("Error al guardar registro: " + dbErr.message, true);
+        return;
+      }
 
       e.target.reset();
-      alert("Guía publicada correctamente.");
-      cargarTodo();
+      mostrarToast("Guía publicada correctamente.");
+      await cargarTodo();
     }
 
-    async function toggleActiva(id, nuevoEstado) {
-      await sb.from("guias").update({ activa: nuevoEstado }).eq("id", id);
+    async function cambiarOrden(id, nuevoOrden) {
+      const val = Math.max(1, parseInt(nuevoOrden, 10) || 1);
+      const { error } = await sb.from("guias").update({ orden: val }).eq("id", id);
+      if (error) {
+        mostrarToast("Error al actualizar orden.", true);
+        return;
+      }
+      mostrarToast("Orden actualizado.");
       cargarGuias();
     }
 
-    async function eliminarGuia(id, storagePath, titulo) {
-      const ok = confirm(
-        `¿Eliminar "${titulo}"?\n\nEsto borrará el archivo HTML y TODOS los intentos y comentarios de esta guía. Si solo quieres esconderla sin perder datos, usa "Ocultar".`
-      );
-      if (!ok) return;
+    async function toggleActiva(id, nuevoEstado) {
+      const { error } = await sb.from("guias").update({ activa: nuevoEstado }).eq("id", id);
+      if (error) {
+        mostrarToast("Error al cambiar estado.", true);
+        return;
+      }
+      mostrarToast(nuevoEstado ? "Guía activada." : "Guía ocultada.");
+      cargarGuias();
+    }
+
+    function abrirModalEliminar(id, storagePath, titulo) {
+      pendienteEliminar = { id, storagePath, titulo };
+      document.getElementById("texto-modal-eliminar").textContent =
+        `Se borrará "${titulo}", su archivo HTML y todos los intentos y comentarios asociados. Si solo quieres esconderla sin perder datos, usa "Ocultar".`;
+      const modal = document.getElementById("modal-eliminar");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function cerrarModalEliminar() {
+      pendienteEliminar = null;
+      const modal = document.getElementById("modal-eliminar");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    async function confirmarEliminarGuia() {
+      if (!pendienteEliminar) return;
+      const { id, storagePath } = pendienteEliminar;
+      cerrarModalEliminar();
 
       const { error: stErr } = await sb.storage.from("guias-html").remove([storagePath]);
-      if (stErr) { alert("Error al borrar archivo del Storage: " + stErr.message); return; }
+      if (stErr) {
+        mostrarToast("Error al borrar archivo del Storage: " + stErr.message, true);
+        return;
+      }
 
       const { error: dbErr } = await sb.from("guias").delete().eq("id", id);
-      if (dbErr) { alert("Error al borrar registro de la guía: " + dbErr.message); return; }
+      if (dbErr) {
+        mostrarToast("Error al borrar registro de la guía: " + dbErr.message, true);
+        return;
+      }
 
-      alert("Guía eliminada correctamente.");
-      cargarTodo();
+      mostrarToast("Guía eliminada correctamente.");
+      await cargarTodo();
     }
 
     function copiarLink(slug) {
       const base = window.location.href.replace(/admin\.html.*$/, "index.html");
-      navigator.clipboard.writeText(`${base}?guia=${slug}`);
-      alert("Enlace directo copiado al portapapeles.");
+      const link = `${base}?guia=${encodeURIComponent(slug)}`;
+      const temp = document.createElement("textarea");
+      temp.value = link;
+      temp.style.position = "fixed";
+      temp.style.opacity = "0";
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand("copy");
+        mostrarToast("Enlace directo copiado al portapapeles.");
+      } catch (err) {
+        mostrarToast("No se pudo copiar automáticamente.", true);
+      }
+      document.body.removeChild(temp);
     }
 
+    /* ==========================================================================
+       5. DIAGNÓSTICO POR TEMA
+       ========================================================================== */
     async function cargarDiagnostico() {
       const guiaId = document.getElementById("filtro-guia").value;
-      let q = sb.from("v_diagnostico_por_tema").select("*").order("pct_acierto_primer_intento", { ascending: true });
-      if (guiaId) q = q.eq("guia_id", guiaId);
-      const { data } = await q;
+      const unidad = document.getElementById("filtro-unidad").value;
 
-      const tbody = document.getElementById("tbody-diagnostico");
-      if (!data || !data.length) {
-        tbody.innerHTML = `<tr><td colspan="7" style="color:var(--muted);">Aún no hay intentos registrados.</td></tr>`;
+      let q = sb
+        .from("v_diagnostico_por_tema")
+        .select("*")
+        .order("pct_acierto_primer_intento", { ascending: true });
+      if (guiaId) q = q.eq("guia_id", guiaId);
+      if (unidad) q = q.eq("unidad", unidad);
+
+      const { data, error } = await q;
+      if (error) {
+        mostrarToast("Error al cargar diagnóstico: " + error.message, true);
         return;
       }
-      tbody.innerHTML = data.map(r => {
+
+      const rows = data || [];
+      const totalIntentos = rows.reduce((acc, r) => acc + Number(r.total_intentos || 0), 0);
+      const promAcierto = rows.length
+        ? Math.round(rows.reduce((acc, r) => acc + Number(r.pct_acierto_primer_intento || 0), 0) / rows.length)
+        : 0;
+
+      document.getElementById("kpi-intentos").textContent = totalIntentos;
+      document.getElementById("kpi-acierto").textContent = `${promAcierto}%`;
+
+      const tbody = document.getElementById("tbody-diagnostico");
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-6 px-4 text-sm ed-muted">Aún no hay intentos registrados.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map((r) => {
         const pct = Number(r.pct_acierto_primer_intento || 0);
-        const cls = pct < 50 ? "low" : pct < 75 ? "mid" : "high";
         return `
           <tr>
-            <td><strong>${r.guia_titulo}</strong><br><small style="color:var(--muted);">${r.unidad}</small></td>
-            <td>${r.tema}</td>
-            <td>${r.alumnos_unicos}</td>
-            <td>${r.total_intentos}</td>
-            <td><span class="pill ${cls}">${pct}%</span></td>
-            <td>${r.pct_acierto_global ?? 0}%</td>
-            <td>${r.pct_uso_formulas ?? 0}%</td>
-          </tr>`;
+            <td class="py-3 px-4">
+              <div class="font-bold">${escapeHtml(r.guia_titulo)}</div>
+              <div class="text-xs ed-muted">${escapeHtml(r.unidad)}</div>
+            </td>
+            <td class="py-3 px-4 font-semibold">${escapeHtml(r.tema)}</td>
+            <td class="py-3 px-4">${r.alumnos_unicos}</td>
+            <td class="py-3 px-4">${r.total_intentos}</td>
+            <td class="py-3 px-4">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${clasePillPct(pct)}">${pct}%</span>
+            </td>
+            <td class="py-3 px-4">${r.pct_acierto_global ?? 0}%</td>
+            <td class="py-3 px-4">${r.pct_uso_formulas ?? 0}%</td>
+          </tr>
+        `;
       }).join("");
     }
 
-    async function cargarFeedback() {
-      const { data } = await sb.from("feedback").select("*").order("created_at", { ascending: false }).limit(100);
-      const tbody = document.getElementById("tbody-feedback");
-      if (!data || !data.length) {
-        tbody.innerHTML = `<tr><td colspan="4" style="color:var(--muted);">Sin comentarios todavía.</td></tr>`;
+    /* ==========================================================================
+       6. ESTADÍSTICAS POR ALUMNO (ANÓNIMO) CON DETALLE DESPLEGABLE
+       ========================================================================== */
+    async function cargarIntentosYAlumnos() {
+      const { data, error } = await sb
+        .from("v_exportacion_tidy")
+        .select("*")
+        .order("timestamp_utc", { ascending: false })
+        .limit(5000);
+
+      if (error) {
+        mostrarToast("Error al cargar intentos por alumno: " + error.message, true);
         return;
       }
-      tbody.innerHTML = data.map(f => `
+
+      intentosCache = data || [];
+      const alumnosUnicos = new Set(intentosCache.map((r) => r.alumno_anon_id));
+      document.getElementById("kpi-alumnos").textContent = alumnosUnicos.size;
+      renderTablaAlumnos();
+    }
+
+    function toggleDetalleAlumno(codigo) {
+      expandedAlumnos[codigo] = !expandedAlumnos[codigo];
+      renderTablaAlumnos();
+    }
+
+    function renderTablaAlumnos() {
+      const tbody = document.getElementById("tbody-alumnos");
+      const filtroGuia = document.getElementById("filtro-alumno-guia").value;
+      const busqueda = document.getElementById("buscar-alumno").value.trim().toLowerCase();
+
+      const filtrados = intentosCache.filter((r) => {
+        if (filtroGuia && r.guia !== filtroGuia) return false;
+        if (busqueda && !String(r.alumno_anon_id || "").toLowerCase().includes(busqueda)) return false;
+        return true;
+      });
+
+      if (!filtrados.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-6 px-4 text-sm ed-muted">No hay registros para el filtro seleccionado.</td></tr>`;
+        return;
+      }
+
+      const agrupado = {};
+      filtrados.forEach((r) => {
+        const id = r.alumno_anon_id;
+        if (!agrupado[id]) {
+          agrupado[id] = {
+            codigo: id,
+            guias: new Set(),
+            ejercicios: new Set(),
+            intentosTotales: 0,
+            primerosIntentos: 0,
+            aciertosPrimerIntento: 0,
+            usoFormulas: 0,
+            registros: []
+          };
+        }
+        const a = agrupado[id];
+        a.guias.add(r.guia);
+        a.ejercicios.add(`${r.guia}||${r.ejercicio_id}`);
+        a.intentosTotales++;
+        if (Number(r.intento_num) === 1) {
+          a.primerosIntentos++;
+          if (r.es_correcto) a.aciertosPrimerIntento++;
+        }
+        if (r.uso_ayuda) a.usoFormulas++;
+        a.registros.push(r);
+      });
+
+      const lista = Object.values(agrupado).sort((x, y) => {
+        const px = x.primerosIntentos ? x.aciertosPrimerIntento / x.primerosIntentos : 0;
+        const py = y.primerosIntentos ? y.aciertosPrimerIntento / y.primerosIntentos : 0;
+        return px - py;
+      });
+
+      tbody.innerHTML = lista.map((a) => {
+        const pct1 = a.primerosIntentos
+          ? Math.round((100 * a.aciertosPrimerIntento) / a.primerosIntentos)
+          : 0;
+        const pctForm = a.intentosTotales
+          ? Math.round((100 * a.usoFormulas) / a.intentosTotales)
+          : 0;
+        const abierto = Boolean(expandedAlumnos[a.codigo]);
+        const safeCode = escapeHtml(a.codigo).replace(/'/g, "\\'");
+
+        const detalleHtml = abierto
+          ? `
+            <tr style="background-color: var(--surface-alt);">
+              <td colspan="7" class="p-4">
+                <div class="text-xs font-bold uppercase tracking-wider ed-muted mb-2.5">
+                  Historial de intentos de ${escapeHtml(a.codigo)} (${a.registros.length} registros)
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+                  ${a.registros.slice(0, 60).map((d) => `
+                    <div class="ed-surface rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
+                      <div class="min-w-0">
+                        <div class="font-bold truncate">${escapeHtml(d.tema)}</div>
+                        <div class="ed-muted truncate">
+                          ${escapeHtml(d.ejercicio_id)} · Intento #${d.intento_num} · Resp: <strong>${escapeHtml(d.respuesta_ingresada)}</strong>
+                        </div>
+                        <div class="text-[11px] ed-muted">${new Date(d.timestamp_utc).toLocaleString("es-CL")}</div>
+                      </div>
+                      <span class="px-2 py-0.5 rounded-full font-bold shrink-0 ${d.es_correcto ? "pill-high" : "pill-low"}">
+                        ${d.es_correcto ? "✓ OK" : "✕ Error"}
+                      </span>
+                    </div>
+                  `).join("")}
+                </div>
+              </td>
+            </tr>
+          `
+          : "";
+
+        return `
+          <tr>
+            <td class="py-3 px-4 font-mono font-bold" style="color: var(--accent);">${escapeHtml(a.codigo)}</td>
+            <td class="py-3 px-4">${a.guias.size}</td>
+            <td class="py-3 px-4">${a.ejercicios.size}</td>
+            <td class="py-3 px-4">${a.intentosTotales}</td>
+            <td class="py-3 px-4">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${clasePillPct(pct1)}">${pct1}%</span>
+            </td>
+            <td class="py-3 px-4">${pctForm}%</td>
+            <td class="py-3 px-4">
+              <button
+                type="button"
+                onclick="toggleDetalleAlumno('${safeCode}')"
+                class="ed-btn-secondary px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer"
+              >
+                ${abierto ? "Ocultar" : "Ver detalle"}
+              </button>
+            </td>
+          </tr>
+          ${detalleHtml}
+        `;
+      }).join("");
+    }
+
+    /* ==========================================================================
+       7. BUZÓN DE FEEDBACK
+       ========================================================================== */
+    async function cargarFeedback() {
+      const { data, error } = await sb
+        .from("feedback")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(100);
+
+      if (error) {
+        mostrarToast("Error al cargar feedback: " + error.message, true);
+        return;
+      }
+
+      const rows = data || [];
+      document.getElementById("kpi-feedback").textContent = rows.length;
+
+      const tbody = document.getElementById("tbody-feedback");
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-6 px-4 text-sm ed-muted">Sin comentarios todavía.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map((f) => `
         <tr>
-          <td>${new Date(f.created_at).toLocaleString("es-CL")}</td>
-          <td>${guiasMap[f.guia_id]?.titulo || "Guía"}</td>
-          <td>${f.dificultad ? f.dificultad + " / 5" : "-"}</td>
-          <td>${f.comentario || "<span style='color:var(--muted)'>Sin texto</span>"}</td>
+          <td class="py-3 px-4 whitespace-nowrap text-xs">${new Date(f.created_at).toLocaleString("es-CL")}</td>
+          <td class="py-3 px-4 font-mono text-xs font-bold" style="color: var(--accent);">${escapeHtml(f.alumno_anon_id)}</td>
+          <td class="py-3 px-4 font-semibold">${escapeHtml(guiasMap[f.guia_id]?.titulo || "Guía")}</td>
+          <td class="py-3 px-4">
+            ${f.dificultad ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold pill-mid">${f.dificultad} / 5</span>` : "-"}
+          </td>
+          <td class="py-3 px-4">${f.comentario ? escapeHtml(f.comentario) : '<span class="ed-muted">Sin texto</span>'}</td>
         </tr>
       `).join("");
     }
 
+    /* ==========================================================================
+       8. EXPORTACIÓN EXCEL (.XLSX MULTI-HOJA) Y CSV (UTF-8 CON BOM)
+       ========================================================================== */
     async function exportarExcel(guiaId = "", nombreBase = "reporte_finanzas") {
+      if (!sb || typeof XLSX === "undefined") {
+        mostrarToast("No se pudo iniciar la exportación.", true);
+        return;
+      }
+
       let qIntentos = sb.from("v_exportacion_tidy").select("*");
       let qFeedback = sb.from("feedback").select("*").order("created_at", { ascending: false });
+
       if (guiaId) {
         const titulo = guiasMap[guiaId]?.titulo;
         qIntentos = qIntentos.eq("guia", titulo);
@@ -323,20 +1112,44 @@
 
       const [{ data: intentos }, { data: feedback }] = await Promise.all([qIntentos, qFeedback]);
 
-      // Hoja 2: Resumen por alumno anónimo
       const porAlumno = {};
-      (intentos || []).forEach(r => {
+      (intentos || []).forEach((r) => {
         const k = `${r.alumno_anon_id}||${r.guia}`;
-        if (!porAlumno[k]) porAlumno[k] = { alumno_anon_id: r.alumno_anon_id, guia: r.guia, intentos_totales: 0, aciertos_1er_intento: 0, ejercicios_1er_intento: 0 };
-        porAlumno[k].intentos_totales++;
-        if (r.intento_num === 1) {
-          porAlumno[k].ejercicios_1er_intento++;
-          if (r.es_correcto) porAlumno[k].aciertos_1er_intento++;
+        if (!porAlumno[k]) {
+          porAlumno[k] = {
+            alumno_anon_id: r.alumno_anon_id,
+            guia: r.guia,
+            unidad: r.unidad,
+            ejercicios_set: new Set(),
+            intentos_totales: 0,
+            ejercicios_1er_intento: 0,
+            aciertos_1er_intento: 0,
+            usos_formulas: 0
+          };
         }
+        const x = porAlumno[k];
+        x.ejercicios_set.add(r.ejercicio_id);
+        x.intentos_totales++;
+        if (Number(r.intento_num) === 1) {
+          x.ejercicios_1er_intento++;
+          if (r.es_correcto) x.aciertos_1er_intento++;
+        }
+        if (r.uso_ayuda) x.usos_formulas++;
       });
-      const resumen = Object.values(porAlumno).map(x => ({
-        ...x,
-        pct_acierto_1er_intento: x.ejercicios_1er_intento ? Math.round((100 * x.aciertos_1er_intento) / x.ejercicios_1er_intento) : 0
+
+      const resumen = Object.values(porAlumno).map((x) => ({
+        alumno_anon_id: x.alumno_anon_id,
+        unidad: x.unidad,
+        guia: x.guia,
+        ejercicios_distintos: x.ejercicios_set.size,
+        intentos_totales: x.intentos_totales,
+        aciertos_1er_intento: x.aciertos_1er_intento,
+        pct_acierto_1er_intento: x.ejercicios_1er_intento
+          ? Math.round((100 * x.aciertos_1er_intento) / x.ejercicios_1er_intento)
+          : 0,
+        pct_uso_formulas: x.intentos_totales
+          ? Math.round((100 * x.usos_formulas) / x.intentos_totales)
+          : 0
       }));
 
       const wb = XLSX.utils.book_new();
@@ -344,23 +1157,38 @@
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(resumen), "Resumen_Alumnos");
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(feedback || []), "Feedback");
       XLSX.writeFile(wb, `${nombreBase}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      mostrarToast("Archivo Excel descargado.");
     }
 
     async function exportarCSV() {
+      if (!sb) return;
       const { data } = await sb.from("v_exportacion_tidy").select("*");
-      if (!data || !data.length) { alert("No hay datos para exportar."); return; }
+      if (!data || !data.length) {
+        mostrarToast("No hay datos para exportar.", true);
+        return;
+      }
+
       const headers = Object.keys(data[0]);
       const rows = [
         headers.join(","),
-        ...data.map(r => headers.map(h => `"${String(r[h] ?? "").replace(/"/g, '""')}"`).join(","))
+        ...data.map((r) =>
+          headers.map((h) => `"${String(r[h] ?? "").replace(/"/g, '""')}"`).join(",")
+        )
       ];
       const blob = new Blob(["\uFEFF" + rows.join("\n")], { type: "text/csv;charset=utf-8;" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
       a.download = `intentos_finanzas_${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
+      mostrarToast("Archivo CSV descargado.");
     }
 
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") cerrarModalEliminar();
+    });
+
+    // Arranque
+    aplicarTema(leerStorage("finanzas_theme", "light"));
     verificarSesion();
   </script>
 </body>
